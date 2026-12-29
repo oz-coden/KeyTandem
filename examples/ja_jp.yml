@@ -1,0 +1,6 @@
+data:
+  start: 開始
+  reload: 再読み込み
+  mode: 通常
+messages:
+  welcome: ようこそ！

@@ -1,0 +1,21 @@
+{
+  "name": "@keytandem/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "yaml": "2.9.1",
+    "jsonc-parser": "3.3.1",
+    "properties-file": "5.0.8",
+    "toml-eslint-parser": "1.0.3"
+  }
+}

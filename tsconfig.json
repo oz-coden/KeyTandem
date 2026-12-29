@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "strict": true,
+    "composite": true,
+    "noEmitOnError": true,
+    "skipLibCheck": true,
+    "types": [],
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true
+  },
+  "files": [],
+  "references": [{ "path": "packages/core" }, { "path": "packages/cli" }]
+}

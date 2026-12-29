@@ -1,0 +1,6 @@
+data:
+  stop: Stop
+  mode: Normal
+  start: Start
+messages:
+  welcome: "Welcome, {player}!"
