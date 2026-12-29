@@ -7,6 +7,7 @@ import {
   convert,
   formatPath,
   align,
+  Glossary,
   check,
   levels,
   parse,
@@ -34,6 +35,7 @@ sync keeps existing values. template starts a new file. Default fill is empty st
 review reports source changes without printing values. carry accepts one suggested destination.
 check options:
   --preset translation|config    Default: translation
+  --glossary FILE                Flat source-to-translation map
   --rule ID=LEVEL                Repeat to override rules
   --format text|json             Default: text
   --                             Treat remaining arguments as paths
@@ -44,6 +46,7 @@ Exit: 0 no errors, 1 failed checks, 2 invalid input or operation failed`
 function options(args: string[]) {
   let preset: Preset = 'translation'
   let format = 'text'
+  let glossary: string | undefined
   const overrides: Partial<Rules> = {}
   const paths: string[] = []
   for (let i = 0; i < args.length; i++) {
@@ -59,6 +62,10 @@ function options(args: string[]) {
     const value = args[++i]
     if (!value) throw new Error('Missing option value or unknown option')
     switch (arg) {
+      case '--glossary':
+        if (glossary) throw Error('Expected a single glossary')
+        glossary = value
+        break
       case '--format':
         if (value !== 'json' && value !== 'text') throw new Error('Unknown output format')
         format = value
@@ -84,7 +91,7 @@ function options(args: string[]) {
     }
   }
   if (paths.length !== 2) throw new Error('Expected two input files')
-  return { paths, format, rules: { ...presets[preset], ...overrides } }
+  return { paths, format, glossary, rules: { ...presets[preset], ...overrides } }
 }
 
 function load(path: string) {
@@ -121,8 +128,13 @@ function main(args: string[]) {
     return edit(command, args.slice(1))
   if (command === 'sync' || command === 'template') return fill(command, args.slice(1))
   if (args[0] !== 'check') throw new Error('Unknown command. See keytandem --help')
-  const { paths, format, rules } = options(args.slice(1))
-  const diagnostics = check(align(load(paths[0]!), load(paths[1]!)), rules)
+  const { paths, format, glossary, rules } = options(args.slice(1))
+  const diagnostics = check(
+    align(load(paths[0]!), load(paths[1]!)),
+    rules,
+    'left',
+    glossary ? Glossary.from(load(glossary)) : undefined,
+  )
   const counts = { error: 0, warn: 0, info: 0 }
   for (const d of diagnostics) counts[d.level]++
   if (format === 'json') console.log(JSON.stringify({ counts, diagnostics }))
