@@ -13,6 +13,17 @@
 
 手元のファイルを選択するとサンプルが置き換わります。入力はブラウザ内で処理し、下書きは自動保存しません。中断するときは「作業を保存」を使用してください。片方のファイルだけを開いて形式を変換することもできます。
 
+## インストール
+
+Node.js 22.13 以降の 22 系または 24 以降と npm を使用します。配布ファイルを利用先のプロジェクトに置き、次のコマンドを実行してください。ライブラリ、TypeScript の型定義、CLI が 1 つのパッケージに含まれています。
+
+```sh
+npm install ./keytandem-0.1.0.tgz
+npx keytandem --help
+```
+
+CLI からは `npx keytandem` で実行できます。JavaScript や TypeScript では `import { parse, align, check } from 'keytandem'` で利用できます。配布ファイルをソースから作る手順は「開発とパッケージ作成」を参照してください。
+
 ## 翻訳を続ける
 
 Web 版の翻訳プリセットでは、基準側の文字列を分母にし、欠落・空文字・空白だけの訳を「未翻訳」、型違いや未確認の原文変更を「要確認」、残りを「翻訳済み」として集計します。原文と同じ訳も入力済みとして数えます。訳の品質を保証する指標ではありません。配列の中身や対象だけのキーは除きます。
@@ -40,22 +51,20 @@ Web 版と CLI で共用できる `glossary.json` の例です。
 ```
 
 ```sh
-node packages/cli/dist/index.js check en_us.json ja_jp.json --glossary glossary.json --rule glossary=error
+npx keytandem check en_us.json ja_jp.json --glossary glossary.json --rule glossary=error
 ```
 
 CLI は対応形式の平坦な文字列マップを用語集として読み込めます。表記揺れは用語集がなくても検査します。
 
 ## サンプルを実行する
 
-Node.js 22.13 以降の 22 系または 24 以降と npm を使用します。リポジトリのルートで実行してください。npm への公開前のため、ローカルでビルドします。
+以下は同梱のサンプルを使った例です。インストール先のプロジェクトで実行してください。独自のファイルに置き換える場合は先頭に原文、次に翻訳を指定します。
 
 ```sh
-npm ci
-npm test
-node packages/cli/dist/index.js check examples/en_us.yml examples/ja_jp.yml
+npx keytandem check node_modules/keytandem/examples/en_us.yml node_modules/keytandem/examples/ja_jp.yml
 ```
 
-先頭が基準、次が検査対象です。サンプルには意図的に不足があり、次の結果を出して終了コード 1 を返します。
+サンプルには意図的に不足があり、次の結果を出して終了コード 1 を返します。
 
 ```text
 error missing data.stop
@@ -67,8 +76,8 @@ warn placeholders messages.welcome
 日本語側の data に stop を追加すると欠落が解消します。welcome の訳に含まれていない `{player}` は既定では警告です。次のように検査の重要度を上げられます。
 
 ```sh
-node packages/cli/dist/index.js check examples/en_us.yml examples/ja_jp.yml --rule placeholders=error --format json
-node packages/cli/dist/index.js check old.toml new.yml --preset config --rule changed=error
+npx keytandem check node_modules/keytandem/examples/en_us.yml node_modules/keytandem/examples/ja_jp.yml --rule placeholders=error --format json
+npx keytandem check old.toml new.yml --preset config --rule changed=error
 ```
 
 ## 旧原文・新原文・翻訳の比較
@@ -81,8 +90,8 @@ Web 版では「更新例を試す」で3ファイルの例を開けます。手
 - 「訳を引き継ぐ」は対象ファイルの旧キーを改名します。対象の旧キーはなくなり、新キーに訳が残ります。「戻す」で取り消せます。通常の追加・削除は自動適用しません。
 
 ```sh
-node packages/cli/dist/index.js review examples/update/old.yml examples/update/new.yml examples/update/ja.yml --format json
-node packages/cli/dist/index.js carry examples/update/old.yml examples/update/new.yml examples/update/ja.yml --key game --key exit --output migrated.yml
+npx keytandem review node_modules/keytandem/examples/update/old.yml node_modules/keytandem/examples/update/new.yml node_modules/keytandem/examples/update/ja.yml --format json
+npx keytandem carry node_modules/keytandem/examples/update/old.yml node_modules/keytandem/examples/update/new.yml node_modules/keytandem/examples/update/ja.yml --key game --key exit --output migrated.yml
 ```
 
 `review` は旧原文、新原文、翻訳の順に指定します。既定はテキスト形式、`--format json` では `counts` と `updates` を返します。診断に値は含みません。候補があってもレポート作成に成功すれば終了コードは 0 です。現在の欠落や変数の検査には `check` を使います。`carry` は指定した**新しいキー**の候補を再検証し、翻訳と同形式の新規ファイルを出力します。候補がない場合や既存ファイルへの出力は終了コード 2 です。
@@ -92,9 +101,9 @@ node packages/cli/dist/index.js carry examples/update/old.yml examples/update/ne
 Web 版では基準を選び、「欠落を一括追加」で反対側のファイルを補完します。キー検索や絞り込みにかかわらず、対象はすべての欠落キーです。「戻す」で一括操作を取り消せます。「翻訳ファイルを作成」は基準の構造から新しいファイルを生成します。
 
 ```sh
-node packages/cli/dist/index.js sync examples/en_us.yml examples/ja_jp.yml --output filled.yml
-node packages/cli/dist/index.js template examples/en_us.yml --output ja.json
-node packages/cli/dist/index.js template examples/en_us.yml --output draft.yml --fill copy
+npx keytandem sync node_modules/keytandem/examples/en_us.yml node_modules/keytandem/examples/ja_jp.yml --output filled.yml
+npx keytandem template node_modules/keytandem/examples/en_us.yml --output ja.json
+npx keytandem template node_modules/keytandem/examples/en_us.yml --output draft.yml --fill copy
 ```
 
 - `sync` の先頭は基準、次は補完対象です。対象と同じ形式の新しいファイルに書き出します。既存の訳、空文字、null、対象だけのキー、型の違う既存の値は変更しません。配列はひとつの値として扱います。
@@ -107,8 +116,8 @@ node packages/cli/dist/index.js template examples/en_us.yml --output draft.yml -
 Web 版の「一括置換」で対象ファイルと変更内容を確認してから適用します。「戻す」でまとめて取り消せます。検索欄の絞り込みにかかわらず選択したファイルの文字列値を対象とし、キー名・コメント・配列内の文字列は置換しません。原文の書式を保持して安全に変更できない構文が含まれる場合は処理を停止します。
 
 ```sh
-node packages/cli/dist/index.js replace examples/update/ja.yml --find 開始 --with スタート
-node packages/cli/dist/index.js replace examples/update/ja.yml --find '([0-9]+)秒' --with '$1 秒' --regex --output edited.yml
+npx keytandem replace node_modules/keytandem/examples/update/ja.yml --find 開始 --with スタート
+npx keytandem replace node_modules/keytandem/examples/update/ja.yml --find '([0-9]+)秒' --with '$1 秒' --regex --output edited.yml
 ```
 
 CLI は出力先を省略すると変更予定のパスと件数のみを表示します。通常は大文字小文字を区別して文字列をそのまま置換します。正規表現は JavaScript の `gu` フラグを使用し、置換先で `$1` などのキャプチャを参照できます。Web 版では時間のかかる置換を中断します。
@@ -118,9 +127,9 @@ CLI は出力先を省略すると変更予定のパスと件数のみを表示�
 Web 版の「キーを追加」では、ドットを含む名前をそのまま入力できます。「階層を追加」でパスを区切ります。行末の「…」では、編集するファイルと対象の階層を選べます。
 
 ```sh
-node packages/cli/dist/index.js add examples/ja_jp.yml --key data --key stop --text 停止 --output added.yml
-node packages/cli/dist/index.js rename added.yml --key data --key stop --to pause --output renamed.yml
-node packages/cli/dist/index.js delete renamed.yml --key data --key pause --output removed.yml
+npx keytandem add node_modules/keytandem/examples/ja_jp.yml --key data --key stop --text 停止 --output added.yml
+npx keytandem rename added.yml --key data --key stop --to pause --output renamed.yml
+npx keytandem delete renamed.yml --key data --key pause --output removed.yml
 ```
 
 `add` は既存のキーに書き込まず、`rename` は同じ親の中で最後のキー名だけを変更します。既存の名前との衝突はエラーです。`--to a.b` はドットを含む単一の名前です。親を削除・改名すると子孫も対象になります。出力は入力と同じ形式で、既存ファイルは上書きしません。
@@ -130,8 +139,8 @@ node packages/cli/dist/index.js delete renamed.yml --key data --key pause --outp
 `set` は 1 件の変更を検証し、同じ形式の新しいファイルを作成します。サンプルに不足していた訳文を補い、再検査する例です。
 
 ```sh
-node packages/cli/dist/index.js set examples/ja_jp.yml --key data --key stop --text 停止 --output translated.yml
-node packages/cli/dist/index.js check examples/en_us.yml translated.yml
+npx keytandem set node_modules/keytandem/examples/ja_jp.yml --key data --key stop --text 停止 --output translated.yml
+npx keytandem check node_modules/keytandem/examples/en_us.yml translated.yml
 ```
 
 `data.stop` の欠落が解消し、終了コードは 0 になります。`messages.welcome` の変数不足の警告と、対象だけにある `data.reload` の情報は残ります。
@@ -160,7 +169,7 @@ node packages/cli/dist/index.js check examples/en_us.yml translated.yml
 ## 形式変換
 
 ```sh
-node packages/cli/dist/index.js convert examples/en_us.yml en_us.toml
+npx keytandem convert node_modules/keytandem/examples/en_us.yml en_us.toml
 ```
 
 入出力の拡張子から形式を選択します。1 ファイルだけを変換し、出力先が存在する場合は停止します。異なる形式への変換はコメントとレイアウトを引き継ぎません。TOML ではテーブルが通常のキーの後に並びます。同じ形式を指定すると、検証後に元のテキストをそのまま出力します。
@@ -202,7 +211,7 @@ node packages/cli/dist/index.js convert examples/en_us.yml en_us.toml
 ## Core
 
 ```js
-import { parse, align, check, presets, setValue, convert } from '@keytandem/core'
+import { parse, align, check, presets, setValue, convert } from 'keytandem'
 
 const left = parse('{"data.mode":"Normal"}', 'json')
 const right = parse('data.mode=通常', 'properties')
@@ -226,6 +235,22 @@ const jsonText = convert(updated, 'properties', 'json')
 - `addKey(source, format, path, value)`、`renameKey(source, format, path, newName)`、`deleteKey(source, format, path)` は再解析と検証を終えたテキストを返します。
 
 - `replaceValues(source, format, find, replacement, regex)` は検証済みの `text` と変更した `changes` を返します。`translationState` と `translationProgress` は各行の判定と件数の集計に使用できます。
+
+## 開発とパッケージ作成
+
+リポジトリのルートで次を実行します。
+
+```sh
+npm ci
+npm test
+npm pack
+```
+
+`npm pack` はビルド後、ルートに `keytandem-<version>.tgz` を生成します。`npm test` は通常のテストに加え、一時ディレクトリに配布物をインストールし、ESM、型定義、ブラウザ用バンドル、CLI を検証します。配布物だけを検査する場合は `npm run test:package` を使います。
+
+リポジトリ内でサンプルを試すときは、ビルド後に `npm run keytandem -- check examples/en_us.yml examples/ja_jp.yml` を実行します。
+
+開発用の 2 ワークスペースは非公開です。`scripts/distribute.mjs` は Core の出力と型定義を配置し、CLI から同じ公開エントリーポイントを参照するようにビルドします。ブラウザでライブラリを利用する際に CLI のファイル操作は読み込まれません。
 
 ## 開発状況
 

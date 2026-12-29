@@ -1,17 +1,8 @@
 {
-  "name": "keytandem",
+  "name": "@keytandem/cli",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "bin": {
-    "keytandem": "./dist/index.js"
-  },
-  "engines": {
-    "node": "^22.13.0 || >=24"
-  },
-  "files": [
-    "dist"
-  ],
   "dependencies": {
     "@keytandem/core": "0.1.0"
   }
