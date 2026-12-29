@@ -114,7 +114,7 @@ test('invalid or unsupported inputs fail without emitting source text', () => {
       format + ' ' + input,
     )
 })
-test('the browser bundle runs without Node globals, using all four adapters', () => {
+test('the browser bundle runs without Node globals, using all adapters', () => {
   const source = buildSync({
     entryPoints: ['packages/core/dist/index.js'],
     platform: 'browser',
@@ -128,6 +128,7 @@ test('the browser bundle runs without Node globals, using all four adapters', ()
     ['toml', '"data.mode"="true"'],
     ['yaml', 'data.mode: "true"'],
     ['properties', 'data.mode=true'],
+    ['lang', 'data.mode=true'],
   ]) {
     const rows = api.align(api.parse(text, format), api.parse('data.mode=true', 'properties'))
     assert.equal(api.check(rows, api.presets.config).length, 0)

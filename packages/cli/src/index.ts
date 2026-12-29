@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { replace } from './replace.js'
 import { updates } from './updates.js'
 import { readInput, fileFormat, writeNew } from './files.js'
 import { edit, fill } from './set.js'
@@ -19,6 +20,7 @@ import {
 const help = `Usage: keytandem check <reference> <target> [options]
        keytandem review <previous> <current> <target> [--format text|json]
        keytandem carry <previous> <current> <target> --key NEW_KEY [--key CHILD ...] --output FILE
+       keytandem replace <file> --find TEXT --with TEXT [--regex] [--output FILE]
        keytandem convert <file> <new-file>
        keytandem sync <reference> <target> --output FILE [--fill empty|copy]
        keytandem template <reference> --output FILE [--fill empty|copy]
@@ -113,6 +115,7 @@ function main(args: string[]) {
     return 0
   }
   const command = args[0]
+  if (command === 'replace') return replace(args.slice(1))
   if (command === 'review' || command === 'carry') return updates(command, args.slice(1))
   if (command === 'set' || command === 'add' || command === 'delete' || command === 'rename')
     return edit(command, args.slice(1))

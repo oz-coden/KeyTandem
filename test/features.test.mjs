@@ -33,7 +33,7 @@ test('printf checks account for argument type, index, repetition and escaping', 
   for (const [a, b] of [
     ['%s %d', '%2$d %1$s'],
     ['%s %02d %1$s', '%1$s %1$s %2$d'],
-    ['100% done', '完了'],
+    ['100% done', '100% 完了'],
     ['%%', '%'],
     ['%1$.2f', '%f'],
     ['%s {name}', '{name} %1$s'],
@@ -61,11 +61,12 @@ for (const f of formats) {
     assert.deepEqual(parse(createTranslation(ref, f, 'copy'), f), ref)
     assert.throws(() => addKey(filled, f, ['空'], 'overwrite'))
     let current = addKey(filled, f, ['new.key'], 'ok')
-    current = renameKey(current, f, ['new.key'], 'a.b = 値')
-    assert.equal(parse(current, f).get('a.b = 値'), 'ok')
+    const name = f === 'lang' ? 'a.b 値' : 'a.b = 値'
+    current = renameKey(current, f, ['new.key'], name)
+    assert.equal(parse(current, f).get(name), 'ok')
     assert.throws(() => renameKey(current, f, ['other'], 'remaining'))
     assert.throws(() => deleteKey(current, f, ['missing']))
-    assert.deepEqual(parse(deleteKey(current, f, ['a.b = 値']), f), parse(filled, f))
+    assert.deepEqual(parse(deleteKey(current, f, [name]), f), parse(filled, f))
   })
 }
 for (const f of ['yaml', 'json', 'toml']) {
