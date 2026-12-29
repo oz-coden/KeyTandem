@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readInput, fileFormat, writeNew } from './files.js'
-import { set } from './set.js'
+import { edit, fill } from './set.js'
 import {
   convert,
   formatPath,
@@ -17,9 +17,15 @@ import {
 
 const help = `Usage: keytandem check <reference> <target> [options]
        keytandem convert <file> <new-file>
-       keytandem set <file> --key NAME [--key CHILD ...] (--text STRING | --value JSON) --output NEW_FILE
+       keytandem sync <reference> <target> --output FILE [--fill empty|copy]
+       keytandem template <reference> --output FILE [--fill empty|copy]
+       keytandem rename <file> --key NAME [--key CHILD ...] --to NEW_NAME --output FILE
+       keytandem delete <file> --key NAME [--key CHILD ...] --output FILE
+       keytandem set|add <file> --key NAME [--key CHILD ...] (--text STRING | --value JSON) --output NEW_FILE
 
-set creates a new file in the same format. Each --key is one path segment.
+All outputs must be new files. Each --key is one literal path segment.
+add refuses existing keys. rename and delete affect the selected subtree.
+sync keeps existing values. template starts a new file. Default fill is empty strings.
 check options:
   --preset translation|config    Default: translation
   --rule ID=LEVEL                Repeat to override rules
@@ -87,11 +93,7 @@ function load(path: string) {
 }
 
 function main(args: string[]) {
-  if (
-    args[0] === '--help' ||
-    args[0] === '-h' ||
-    ((args[0] === 'convert' || args[0] === 'set' || args[0] === 'check') && args[1] === '--help')
-  ) {
+  if (args[0] === '--help' || args[0] === '-h' || args[1] === '--help') {
     console.log(help)
     return 0
   }
@@ -106,8 +108,11 @@ function main(args: string[]) {
     writeNew(args[2]!, convert(text, format, target))
     return 0
   }
-  if (args[0] === 'set') return set(args.slice(1))
-  if (args[0] !== 'check') throw new Error('Expected check, set or convert. See keytandem --help')
+  const command = args[0]
+  if (command === 'set' || command === 'add' || command === 'delete' || command === 'rename')
+    return edit(command, args.slice(1))
+  if (command === 'sync' || command === 'template') return fill(command, args.slice(1))
+  if (args[0] !== 'check') throw new Error('Unknown command. See keytandem --help')
   const { paths, format, rules } = options(args.slice(1))
   const diagnostics = check(align(load(paths[0]!), load(paths[1]!)), rules)
   const counts = { error: 0, warn: 0, info: 0 }

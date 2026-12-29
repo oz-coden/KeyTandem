@@ -39,6 +39,33 @@ node packages/cli/dist/index.js check examples/en_us.yml examples/ja_jp.yml --ru
 node packages/cli/dist/index.js check old.toml new.yml --preset config --rule changed=error
 ```
 
+## 一括補完と翻訳ファイルの作成
+
+Web 版では基準を選び、「欠落を一括追加」で反対側のファイルを補完します。キー検索や絞り込みにかかわらず、対象はすべての欠落キーです。「戻す」で一括操作を取り消せます。「翻訳ファイルを作成」は基準の構造から新しいファイルを生成します。
+
+```sh
+node packages/cli/dist/index.js sync examples/en_us.yml examples/ja_jp.yml --output filled.yml
+node packages/cli/dist/index.js template examples/en_us.yml --output ja.json
+node packages/cli/dist/index.js template examples/en_us.yml --output draft.yml --fill copy
+```
+
+- `sync` の先頭は基準、次は補完対象です。対象と同じ形式の新しいファイルに書き出します。既存の訳、空文字、null、対象だけのキー、型の違う既存の値は変更しません。配列はひとつの値として扱います。
+- `template` は出力先の拡張子で形式を選びます。書式やコメントは引き継ぎません。
+- 既定の `--fill empty` は新しく生成する文字列を空にします。数値・真偽値・null は維持します。`--fill copy` は原文をそのまま使います。空欄は `empty`、原文のままの訳は `--rule identical=warn` で検出できます。
+- 変換できない値や書き換えられない構文がある場合は処理を停止し、途中の結果を書き出しません。
+
+## キーの追加・名前変更・削除
+
+Web 版の「キーを追加」では、ドットを含む名前をそのまま入力できます。「階層を追加」でパスを区切ります。行末の「…」では、編集するファイルと対象の階層を選べます。
+
+```sh
+node packages/cli/dist/index.js add examples/ja_jp.yml --key data --key stop --text 停止 --output added.yml
+node packages/cli/dist/index.js rename added.yml --key data --key stop --to pause --output renamed.yml
+node packages/cli/dist/index.js delete renamed.yml --key data --key pause --output removed.yml
+```
+
+`add` は既存のキーに書き込まず、`rename` は同じ親の中で最後のキー名だけを変更します。既存の名前との衝突はエラーです。`--to a.b` はドットを含む単一の名前です。親を削除・改名すると子孫も対象になります。出力は入力と同じ形式で、既存ファイルは上書きしません。
+
 ## 値の変更と不足キーの追加
 
 `set` は 1 件の変更を検証し、同じ形式の新しいファイルを作成します。サンプルに不足していた訳文を補い、再検査する例です。
@@ -63,7 +90,7 @@ node packages/cli/dist/index.js check examples/en_us.yml translated.yml
 ### 書式の扱いと制限
 
 - 同じ値を指定した場合は元のテキストをそのまま返します。変更時は対象部分に限定して書き換え、再解析したデータ全体が意図した結果と一致することを確認します。UTF-8 BOM、既存の改行、未編集部分のコメント・空白を保持します。
-- 既存のスカラーは型を維持します。配列の要素編集、マッピングの置換、キー削除は未対応です。
+- 既存のスカラーは型を維持します。配列の要素編集、マッピングの値の直接置換は未対応です。
 - YAML のブロック文字列を変更すると、改行をエスケープした引用文字列になります。複数行のフローマッピングへのキー追加は未対応です。
 - TOML のインラインテーブル内の編集や null の追加はできません。Properties は平坦な文字列のみを扱い、変更した継続行は 1 行にまとめます。継続行をまたぐキーの編集は未対応です。
 
@@ -89,11 +116,16 @@ node packages/cli/dist/index.js convert examples/en_us.yml en_us.toml
 | changed | 同じ型の値の違い | off | info |
 | empty | 空の訳文 | warn | off |
 | identical | 同じ空でない文字列 | off | off |
-| placeholders | 名前付き変数の違い | warn | off |
+| placeholders | 名前付き変数・書式引数の違い | warn | off |
 
 `--rule ID=LEVEL` は複数指定でき、プリセットより優先されます。欠落や型違いがある場合はその箇所で文字列検査を行いません。対象が空文字の場合はプレースホルダーの検査を省きます。
 
-プレースホルダーは `{player}` のような ASCII の英字またはアンダースコアで始まり、英数字とアンダースコアが続く名前です。順序を無視して名前と個数を照合します。未対応の波括弧表現があるときは `info unchecked` を返します。printf 形式は検査しません。
+### 変数の照合
+
+- `{player}` のように ASCII の英字かアンダースコアで始まる名前を、順序を問わず個数も含めて比較します。
+- `%s`、`%d`、`%.2f`、`%1$s` などは引数番号・変換文字・出現回数を照合します。番号なしの引数は出現順で 1 から数えます。固定の幅や精度は無視します。`%%` は引数を消費しません。
+- `%s × %d` と `%2$d 個の %1$s` は一致します。`%d 個の %s` では引数の型が入れ替わるため警告が出ます。
+- 書式言語全体の構文検証は行いません。変換文字は `s S d i f e E g G x X o b B c C u` です。未対応の波括弧表現や `%*s` などを認識した場合は `info unchecked` を返します。単独のパーセント記号などは通常の文字として扱います。
 
 終了コードは error がなければ 0、1 件以上で 1、入力や引数の問題で検査できない場合は 2 です。`--format json` では標準出力に counts と diagnostics を返します。各診断は level、rule、path（キーの配列）を持ち、設定値を含みません。入力エラーは標準エラーに出ます。
 
@@ -116,6 +148,9 @@ const jsonText = convert(updated, 'properties', 'json')
 - `formatForName(name)` はファイル名から形式を判定し、`formatPath(path)` はパスを表示用の文字列にします。キーの照合や編集には元の配列を使います。
 - `inspectRow(row, rules, reference)` は該当する条件を `matches`、重要度を適用した診断を `findings` に返します。検査をオフにした条件でも絞り込みができます。
 
+- `createTranslation(reference, format, mode)` と `syncMissing(reference, source, format, mode)` は解析済みの基準マップを受け取ります。`source` は補完対象のテキストです。`mode` は `'empty'`（既定）または `'copy'` です。
+- `addKey(source, format, path, value)`、`renameKey(source, format, path, newName)`、`deleteKey(source, format, path)` は再解析と検証を終えたテキストを返します。
+
 ## 開発状況
 
-`packages/core` はブラウザでも利用でき、ファイル操作は `packages/cli` が担当します。現在は比較・検査・スカラーの部分編集・形式変換に対応しています。Web 画面は [Tools](https://github.com/oz-coden/tools.oz-coden.com) で管理します。
+`packages/core` はブラウザでも利用でき、ファイル操作は `packages/cli` が担当します。現在は比較・検査・翻訳ファイル生成・一括補完・キー操作・スカラーの部分編集・形式変換に対応しています。Web 画面は [Tools](https://github.com/oz-coden/tools.oz-coden.com) で管理します。
