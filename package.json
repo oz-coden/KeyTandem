@@ -1,46 +1,20 @@
 {
-  "name": "keytandem",
-  "version": "0.1.0",
-  "description": "Compare, validate and edit translations and configuration files by key.",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/oz-coden/KeyTandem.git"
-  },
-  "homepage": "https://tools.oz-coden.com/keytandem/",
+  "name": "keytandem-workspace",
+  "private": true,
   "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/cli"
+  ],
   "engines": {
     "node": "^22.13.0 || >=24"
   },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
-  "types": "./dist/index.d.ts",
-  "main": "./dist/index.js",
-  "bin": {
-    "keytandem": "./dist/cli.js"
-  },
-  "files": [
-    "dist",
-    "examples"
-  ],
-  "workspaces": [
-    "packages/*"
-  ],
   "scripts": {
-    "build": "tsc -b packages/core packages/cli && node scripts/distribute.mjs",
-    "prepack": "npm run build",
+    "build": "node scripts/distribute.mjs",
     "test": "npm run build && node --test test/*.test.mjs && node scripts/test-package.mjs",
-    "keytandem": "node dist/cli.js",
-    "test:package": "npm run build && node scripts/test-package.mjs"
-  },
-  "dependencies": {
-    "yaml": "2.9.1",
-    "jsonc-parser": "3.3.1",
-    "properties-file": "5.0.8",
-    "toml-eslint-parser": "1.0.3"
+    "keytandem": "node packages/cli/dist/index.js",
+    "test:package": "npm run build && node scripts/test-package.mjs",
+    "pack:packages": "npm run build && npm pack --workspaces --ignore-scripts"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

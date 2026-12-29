@@ -1,7 +1,7 @@
-// Install the real tarball outside the workspace so symlinks cannot mask missing dependencies.
+// Test real tarballs outside the workspace so symlinks cannot mask missing dependencies.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { buildSync } from 'esbuild'
@@ -12,20 +12,20 @@ const temp = mkdtempSync(join(tmpdir(), 'keytandem consumer-'))
 function run(cwd, ...args) {
   return execFileSync(process.execPath, args, { cwd, encoding: 'utf8' }).trim()
 }
-try {
-  const [archive] = JSON.parse(
-    run('.', npm, 'pack', '--json', '--ignore-scripts', '--pack-destination', temp),
+function install(archive, overrides = {}) {
+  const dir = join(temp, archive.name.split('/')[1])
+  mkdirSync(dir)
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({
+      private: true,
+      type: 'module',
+      dependencies: { [archive.name]: 'file:../' + archive.filename },
+      overrides,
+    }),
   )
-  assert.equal(archive.name, 'keytandem')
-  for (const { path } of archive.files) {
-    assert.match(
-      path,
-      /^(?:package\.json|README\.md|LICENSE(?:\.md)?|dist\/.+\.(?:js|d\.ts)|examples\/.+\.yml)$/,
-    )
-  }
-  writeFileSync(join(temp, 'package.json'), '{"private":true,"type":"module"}')
   run(
-    temp,
+    dir,
     npm,
     'install',
     '--prefer-offline',
@@ -33,22 +33,45 @@ try {
     '--no-fund',
     '--no-audit',
     '--omit=dev',
-    './' + archive.filename,
   )
-  const lib = join(temp, 'node_modules', 'keytandem')
+  const lib = join(dir, 'node_modules', archive.name)
   const pkg = JSON.parse(readFileSync(join(lib, 'package.json'), 'utf8'))
+  assert.equal(pkg.name, archive.name)
   assert.equal(pkg.version, archive.version)
-  assert.ok(!Object.keys(pkg.dependencies).some((name) => name.startsWith('@keytandem/')))
-  assert.match(readFileSync(join(lib, pkg.bin.keytandem), 'utf8'), /^#!\/usr\/bin\/env node\n/)
-  const example = `import { parse, align, check } from 'keytandem'
+  assert.ok(!pkg.private)
+  assert.equal(pkg.publishConfig.access, 'public')
+  assert.ok(existsSync(join(lib, 'README.md')))
+  return { dir, lib, pkg }
+}
+try {
+  assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).private, true)
+  const packs = JSON.parse(
+    run('.', npm, 'pack', '--workspaces', '--json', '--ignore-scripts', '--pack-destination', temp),
+  )
+  assert.deepEqual(packs.map((p) => p.name).sort(), ['@keytandem/cli', '@keytandem/core'])
+  const core = packs.find((p) => p.name === '@keytandem/core')
+  const cli = packs.find((p) => p.name === '@keytandem/cli')
+  for (const pack of packs) {
+    for (const { path } of pack.files) {
+      if (/^(?:package\.json|README\.md|LICENSE(?:\.md)?)$/.test(path)) continue
+      assert.match(
+        path,
+        pack === core ? /^dist\/.+\.(?:js|d\.ts)$/ : /^dist\/(?:[^/]+\.js|examples\/.+\.yml)$/,
+      )
+    }
+  }
+  const { dir, pkg } = install(core)
+  assert.ok(!pkg.bin && !pkg.dependencies[cli.name])
+  assert.ok(!existsSync(join(dir, 'node_modules', cli.name)))
+  const example = `import { parse, align, check } from '@keytandem/core'
 const rows = align(parse('{"key":"Hi"}', 'json'), parse('key=こんにちは', 'lang'))
 if (check(rows).length || rows[0]?.right !== 'こんにちは') throw Error('unexpected result')
 `
-  writeFileSync(join(temp, 'app.js'), example)
-  writeFileSync(join(temp, 'app.ts'), example)
-  run(temp, 'app.js')
+  writeFileSync(join(dir, 'app.js'), example)
+  writeFileSync(join(dir, 'app.ts'), example)
+  run(dir, 'app.js')
   run(
-    temp,
+    dir,
     resolve('node_modules/typescript/bin/tsc'),
     '--strict',
     '--noEmit',
@@ -59,16 +82,23 @@ if (check(rows).length || rows[0]?.right !== 'こんにちは') throw Error('une
     'app.ts',
   )
   buildSync({
-    absWorkingDir: temp,
+    absWorkingDir: dir,
     entryPoints: ['app.js'],
     platform: 'browser',
     bundle: true,
     write: false,
   })
-  writeFileSync(join(temp, 'en.json'), '{"key":"Hi"}')
-  writeFileSync(join(temp, 'ja.lang'), 'key=こんにちは')
+  console.log('Verified', core.filename, 'in isolation: ESM, TypeScript and browser')
+
+  // Substitute the unpublished Core archive for the registry copy, without adding a direct dependency.
+  const app = install(cli, { [core.name]: 'file:../' + core.filename })
+  assert.deepEqual(app.pkg.dependencies, { [core.name]: core.version })
+  const bin = join(app.lib, app.pkg.bin.keytandem)
+  assert.match(readFileSync(bin, 'utf8'), /^#!\/usr\/bin\/env node\n/)
+  writeFileSync(join(app.dir, 'en.json'), '{"key":"Hi"}')
+  writeFileSync(join(app.dir, 'ja.lang'), 'key=こんにちは')
   const output = run(
-    temp,
+    app.dir,
     npm,
     'exec',
     '--offline',
@@ -81,9 +111,20 @@ if (check(rows).length || rows[0]?.right !== 'こんにちは') throw Error('une
     'json',
   )
   assert.deepEqual(JSON.parse(output).diagnostics, [])
-  console.log(
-    'Verified ' + archive.filename + ' in a clean consumer: ESM, TypeScript, browser and CLI',
+  const sample = join(app.lib, 'dist', 'examples')
+  const failed = spawnSync(
+    process.execPath,
+    [bin, 'check', join(sample, 'en_us.yml'), join(sample, 'ja_jp.yml'), '--format', 'json'],
+    { cwd: app.dir, encoding: 'utf8' },
   )
+  assert.equal(failed.status, 1, failed.stderr)
+  assert.deepEqual(
+    JSON.parse(failed.stdout)
+      .diagnostics.map((d) => d.rule)
+      .sort(),
+    ['extra', 'missing', 'placeholders'],
+  )
+  console.log('Verified', cli.filename, 'with transitive Core, local bin and bundled examples')
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }

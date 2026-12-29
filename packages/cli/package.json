@@ -1,8 +1,33 @@
 {
   "name": "@keytandem/cli",
   "version": "0.1.0",
-  "private": true,
+  "description": "Check, synchronize and convert translation and configuration files by key from the command line.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oz-coden/KeyTandem.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://tools.oz-coden.com/keytandem/",
+  "bugs": {
+    "url": "https://github.com/oz-coden/KeyTandem/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "bin": {
+    "keytandem": "dist/index.js"
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/examples/**/*.yml"
+  ],
+  "scripts": {
+    "prepack": "node ../../scripts/distribute.mjs cli"
+  },
   "dependencies": {
     "@keytandem/core": "0.1.0"
   }

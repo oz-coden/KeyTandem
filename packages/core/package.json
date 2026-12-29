@@ -1,17 +1,38 @@
 {
   "name": "@keytandem/core",
   "version": "0.1.0",
-  "private": true,
+  "description": "Compare, validate and edit translations and configuration files by key in Node.js and browsers.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oz-coden/KeyTandem.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://tools.oz-coden.com/keytandem/",
+  "bugs": {
+    "url": "https://github.com/oz-coden/KeyTandem/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
   },
+  "types": "./dist/index.d.ts",
+  "main": "./dist/index.js",
   "files": [
-    "dist"
+    "dist/**/*.js",
+    "dist/**/*.d.ts"
   ],
+  "scripts": {
+    "prepack": "node ../../scripts/distribute.mjs core"
+  },
   "dependencies": {
     "yaml": "2.9.1",
     "jsonc-parser": "3.3.1",
