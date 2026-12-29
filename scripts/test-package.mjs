@@ -1,7 +1,15 @@
 // Test real tarballs outside the workspace so symlinks cannot mask missing dependencies.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { buildSync } from 'esbuild'
@@ -39,6 +47,9 @@ function install(archive, overrides = {}) {
   assert.equal(pkg.name, archive.name)
   assert.equal(pkg.version, archive.version)
   assert.ok(!pkg.private)
+  assert.equal(pkg.license, 'MIT')
+  assert.equal(readFileSync(join(lib, 'LICENSE'), 'utf8'), readFileSync('LICENSE', 'utf8'))
+  assert.equal(pkg.publishConfig.registry, 'https://registry.npmjs.org/')
   assert.equal(pkg.publishConfig.access, 'public')
   assert.ok(existsSync(join(lib, 'README.md')))
   return { dir, lib, pkg }
@@ -125,6 +136,11 @@ if (check(rows).length || rows[0]?.right !== 'こんにちは') throw Error('une
     ['extra', 'missing', 'placeholders'],
   )
   console.log('Verified', cli.filename, 'with transitive Core, local bin and bundled examples')
+  if (process.argv[2] === '--save') {
+    mkdirSync('candidate', { recursive: true })
+    for (const { filename } of packs)
+      copyFileSync(join(temp, filename), join('candidate', filename))
+  }
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }

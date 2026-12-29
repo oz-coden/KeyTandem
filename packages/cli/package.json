@@ -12,8 +12,10 @@
     "url": "https://github.com/oz-coden/KeyTandem/issues"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": "^22.13.0 || >=24"

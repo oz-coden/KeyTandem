@@ -22,3 +22,7 @@ npx keytandem check node_modules/@keytandem/cli/dist/examples/en_us.yml node_mod
 ```
 
 [Command reference](https://github.com/oz-coden/KeyTandem#readme) · [Core library](https://github.com/oz-coden/KeyTandem/tree/main/packages/core) · [Web editor](https://tools.oz-coden.com/keytandem/)
+
+## License
+
+[MIT](LICENSE)

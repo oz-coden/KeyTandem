@@ -19,3 +19,7 @@ console.log(issues.map(({ rule, path }) => [rule, path]))
 Paths are arrays of keys. A literal dot in a LANG or Properties key does not imply nesting. Use `setValue` for individual values or `openDocument` for repeated edits.
 
 [API and examples](https://github.com/oz-coden/KeyTandem#core) · [CLI](https://github.com/oz-coden/KeyTandem/tree/main/packages/cli) · [Web editor](https://tools.oz-coden.com/keytandem/)
+
+## License
+
+[MIT](LICENSE)

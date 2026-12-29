@@ -1,6 +1,7 @@
 {
   "name": "keytandem-workspace",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "workspaces": [
     "packages/core",
@@ -10,6 +11,7 @@
     "node": "^22.13.0 || >=24"
   },
   "scripts": {
+    "bootstrap:npm": "node scripts/bootstrap-npm.mjs",
     "build": "node scripts/distribute.mjs",
     "test": "npm run build && node --test test/*.test.mjs && node scripts/test-package.mjs",
     "keytandem": "node packages/cli/dist/index.js",

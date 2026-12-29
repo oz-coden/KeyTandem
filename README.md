@@ -272,8 +272,12 @@ npm run pack:packages
 
 リポジトリ内でサンプルを試すときは、ビルド後に `npm run keytandem -- check examples/en_us.yml examples/ja_jp.yml` を実行します。
 
-開発用の 2 ワークスペースは非公開です。`scripts/distribute.mjs` は Core の出力と型定義を配置し、CLI から同じ公開エントリーポイントを参照するようにビルドします。ブラウザでライブラリを利用する際に CLI のファイル操作は読み込まれません。
+公開手順は [RELEASING.md](RELEASING.md) を参照してください。
 
 ## 開発状況
 
 `packages/core` はブラウザでも利用でき、ファイル操作は `packages/cli` が担当します。現在は比較・検査・翻訳ファイル生成・一括補完・キー操作・スカラーの部分編集・形式変換に対応しています。Web 画面は [Tools](https://github.com/oz-coden/tools.oz-coden.com) で管理します。
+
+## ライセンス
+
+[MIT](LICENSE)
