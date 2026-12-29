@@ -12,6 +12,25 @@ permissions:
   contents: read
 
 jobs:
+  platform:
+    name: Test on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npx --yes npm@11.21.3 test
+
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -41,9 +60,9 @@ jobs:
             test "$GITHUB_SHA" = "$(git rev-parse refs/remotes/origin/main)"
           fi
           node scripts/npm-release.mjs check "$version"
-          for file in ./candidate/*.tgz; do
-            npm publish "$file" --ignore-scripts --dry-run --access public
-          done
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            node scripts/npm-release.mjs preflight "$TAG"
+          fi
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -57,10 +76,10 @@ jobs:
       github.repository == 'oz-coden/KeyTandem' &&
       github.event_name == 'release' &&
       !github.event.release.prerelease && !github.event.release.draft
-    needs: verify
+    needs: [verify, platform]
     concurrency: keytandem-npm
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write

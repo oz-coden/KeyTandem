@@ -109,7 +109,7 @@ export function prepareStage(name, dir) {
   const root = new URL('../packages/' + name.split('/')[1] + '/', import.meta.url)
   const manifest = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
   assert.equal(manifest.name, name)
-  assert.equal(manifest.version, pack.version)
+  assert.equal(manifest.version, pack.version, 'Only for initial setup of 0.1.0')
   assert.equal(manifest.license, 'MIT')
   assert.equal(manifest.publishConfig.registry, registry)
   assert.equal(manifest.publishConfig.access, 'public')

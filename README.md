@@ -1,5 +1,7 @@
 # KeyTandem
 
+日本語 | [English](README.en.md)
+
 翻訳や設定ファイルをキーパスで照合・部分編集する TypeScript ライブラリと CLI です。JSON・YAML・TOML・Java Properties・LANG を組み合わせて検査できます。ファイル内の記述順が違っていても、同じキーを対応付けます。
 
 ## ブラウザで試す
@@ -19,8 +21,8 @@ Node.js 22.13 以降の 22 系または 24 以降と npm を使用します。�
 
 | パッケージ | 用途 |
 | --- | --- |
-| [@keytandem/core](packages/core) | JavaScript・TypeScript から呼び出すライブラリ。ブラウザ向けにバンドル可能 |
-| [@keytandem/cli](packages/cli) | ファイルを操作するコマンド。対応する Core を依存関係として自動的にインストール |
+| [@keytandem/core](https://www.npmjs.com/package/@keytandem/core) | JavaScript・TypeScript から呼び出すライブラリ。ブラウザ向けにバンドル可能 |
+| [@keytandem/cli](https://www.npmjs.com/package/@keytandem/cli) | ファイルを操作するコマンド。対応する Core を依存関係として自動的にインストール |
 
 ### npm レジストリからインストールする場合
 
@@ -43,6 +45,35 @@ npx keytandem --help
 ```
 
 配布ファイルの作り方は「開発とパッケージ作成」を参照してください。
+
+## GitHub Actions で翻訳漏れを検出する
+
+プロジェクトのルートで `npm install --save-dev --save-exact @keytandem/cli@0.1.0` を実行し、`package.json` と `package-lock.json` をコミットします。次の内容を `.github/workflows/translations.yml` に保存し、ファイルのパスを原文、翻訳の順に指定してください。
+
+```yaml
+name: Check translations
+on: [pull_request]
+permissions:
+  contents: read
+
+jobs:
+  translations:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --include=dev
+      - run: >-
+          npm exec --offline -- keytandem check locales/en_us.json locales/ja_jp.json
+          --rule empty=error --rule placeholders=error
+```
+
+この例では、プルリクエストごとにロックファイルの CLI を使います。`data.stop` の欠落、空欄、`{player}` などの変数の不一致があると終了コード 1 でジョブが失敗します。翻訳側だけにあるキーは情報として表示します。ファイルを開けない場合や構文エラーは終了コード 2 です。
 
 ## 翻訳を続ける
 
@@ -276,7 +307,7 @@ npm run pack:packages
 
 ## 開発状況
 
-`packages/core` はブラウザでも利用でき、ファイル操作は `packages/cli` が担当します。現在は比較・検査・翻訳ファイル生成・一括補完・キー操作・スカラーの部分編集・形式変換に対応しています。Web 画面は [Tools](https://github.com/oz-coden/tools.oz-coden.com) で管理します。
+`packages/core` はブラウザでも利用でき、ファイル操作は `packages/cli` が担当します。現在は比較・検査・翻訳ファイル生成・一括補完・キー操作・スカラーの部分編集・形式変換に対応しています。Web 画面は [Tools](https://github.com/oz-coden/tools.oz-coden.com) で管理し、エディターと一括置換用の Worker に npm 版の `@keytandem/core` をビルド時に組み込んでいます。
 
 ## ライセンス
 
