@@ -1,0 +1,4 @@
+game:
+  respawn: 5秒後に復活
+  quit: 終了
+  start: 開始

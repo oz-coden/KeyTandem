@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { updates } from './updates.js'
 import { readInput, fileFormat, writeNew } from './files.js'
 import { edit, fill } from './set.js'
 import {
@@ -16,6 +17,8 @@ import {
 } from '@keytandem/core'
 
 const help = `Usage: keytandem check <reference> <target> [options]
+       keytandem review <previous> <current> <target> [--format text|json]
+       keytandem carry <previous> <current> <target> --key NEW_KEY [--key CHILD ...] --output FILE
        keytandem convert <file> <new-file>
        keytandem sync <reference> <target> --output FILE [--fill empty|copy]
        keytandem template <reference> --output FILE [--fill empty|copy]
@@ -26,6 +29,7 @@ const help = `Usage: keytandem check <reference> <target> [options]
 All outputs must be new files. Each --key is one literal path segment.
 add refuses existing keys. rename and delete affect the selected subtree.
 sync keeps existing values. template starts a new file. Default fill is empty strings.
+review reports source changes without printing values. carry accepts one suggested destination.
 check options:
   --preset translation|config    Default: translation
   --rule ID=LEVEL                Repeat to override rules
@@ -109,6 +113,7 @@ function main(args: string[]) {
     return 0
   }
   const command = args[0]
+  if (command === 'review' || command === 'carry') return updates(command, args.slice(1))
   if (command === 'set' || command === 'add' || command === 'delete' || command === 'rename')
     return edit(command, args.slice(1))
   if (command === 'sync' || command === 'template') return fill(command, args.slice(1))

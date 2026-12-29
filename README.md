@@ -39,6 +39,22 @@ node packages/cli/dist/index.js check examples/en_us.yml examples/ja_jp.yml --ru
 node packages/cli/dist/index.js check old.toml new.yml --preset config --rule changed=error
 ```
 
+## 旧原文・新原文・翻訳の比較
+
+Web 版では「更新例を試す」で3ファイルの例を開けます。手元のファイルを使う場合は、新原文と翻訳を開き、新原文を基準にして「旧原文を開く」で以前の版を追加します。旧原文は読み取り専用です。基準を変更したり基準ファイルを開き直したりすると旧原文が外れます。
+
+- 「原文の差分」で追加・変更・削除を確認できます。翻訳に残っていない削除済みキーも表示します。
+- 「要確認」は原文が変わり、対象に空文字以外の値があるキーです。例では復活までの時間が5秒から10秒に変わっています。翻訳の正誤や更新済みかどうかは判定できないため、訳を直した後も旧原文との比較中は表示されます。
+- 「改名候補」では、削除されたキーと追加されたキーで原文が完全に一致し、同じ親の中で旧版・新版に一度ずつしか出現しない場合に、旧キーにある訳を引き継げます。新キーが翻訳に存在する場合や、原文や旧キーの訳が空または空白だけの場合は候補になりません。先に「欠落を一括追加」で空文字を入れると候補から外れるため、改名を先に確認してください。
+- 「訳を引き継ぐ」は対象ファイルの旧キーを改名します。対象の旧キーはなくなり、新キーに訳が残ります。「戻す」で取り消せます。通常の追加・削除は自動適用しません。
+
+```sh
+node packages/cli/dist/index.js review examples/update/old.yml examples/update/new.yml examples/update/ja.yml --format json
+node packages/cli/dist/index.js carry examples/update/old.yml examples/update/new.yml examples/update/ja.yml --key game --key exit --output migrated.yml
+```
+
+`review` は旧原文、新原文、翻訳の順に指定します。既定はテキスト形式、`--format json` では `counts` と `updates` を返します。診断に値は含みません。候補があってもレポート作成に成功すれば終了コードは 0 です。現在の欠落や変数の検査には `check` を使います。`carry` は指定した**新しいキー**の候補を再検証し、翻訳と同形式の新規ファイルを出力します。候補がない場合や既存ファイルへの出力は終了コード 2 です。
+
 ## 一括補完と翻訳ファイルの作成
 
 Web 版では基準を選び、「欠落を一括追加」で反対側のファイルを補完します。キー検索や絞り込みにかかわらず、対象はすべての欠落キーです。「戻す」で一括操作を取り消せます。「翻訳ファイルを作成」は基準の構造から新しいファイルを生成します。
@@ -148,6 +164,7 @@ const jsonText = convert(updated, 'properties', 'json')
 - `formatForName(name)` はファイル名から形式を判定し、`formatPath(path)` はパスを表示用の文字列にします。キーの照合や編集には元の配列を使います。
 - `inspectRow(row, rules, reference)` は該当する条件を `matches`、重要度を適用した診断を `findings` に返します。検査をオフにした条件でも絞り込みができます。変数が一致しない場合は `placeholders.missing` と `placeholders.extra` に不足・余分な変数を返します。番号なしの書式引数も `%1$s` のように番号付きで表示します。
 
+- `reviewUpdates(previous, current, target)` は3つのマップから原文の差分を返します。各項目には `path`、`kind`、旧値・新値・対象の値、`needsReview`、候補があれば `rename` が含まれます。`carryTranslation(previous, current, source, format, path)` は対象のテキストに1件の改名を適用します。
 - `createTranslation(reference, format, mode)` と `syncMissing(reference, source, format, mode)` は解析済みの基準マップを受け取ります。`source` は補完対象のテキストです。`mode` は `'empty'`（既定）または `'copy'` です。
 - `addKey(source, format, path, value)`、`renameKey(source, format, path, newName)`、`deleteKey(source, format, path)` は再解析と検証を終えたテキストを返します。
 

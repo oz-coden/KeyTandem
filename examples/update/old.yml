@@ -1,0 +1,4 @@
+game:
+  respawn: Respawn in 5 seconds
+  quit: Exit
+  start: Start
