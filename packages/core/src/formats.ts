@@ -2,7 +2,7 @@ import { parseTree, type Node, type ParseError } from 'jsonc-parser'
 import { isMap, isSeq, isScalar, parseDocument, LineCounter } from 'yaml'
 import { Properties, PropertiesNodeType } from 'properties-file/parser'
 import { parseTOML, ParseError as TomlError, type AST } from 'toml-eslint-parser'
-import { put, checkedScalar, type Mapping, type Value } from './model.js'
+import { put, checkedScalar, validateUnicode, type Mapping, type Value } from './model.js'
 
 function json(text: string): Value {
   const errors: ParseError[] = []
@@ -20,6 +20,7 @@ function json(text: string): Value {
     for (const entry of n.children ?? []) {
       const [key, value] = entry.children!
       if (map.has(key!.value)) throw new Error('Duplicate JSON key at ' + position(entry.offset))
+      validateUnicode(key!.value)
       map.set(key!.value, visit(value!))
     }
     return map
@@ -39,8 +40,14 @@ function yaml(text: string): Value {
   function visit(n: unknown): Value {
     if (n == null) return null
     if (isScalar(n)) return checkedScalar(n.value, n.source)
-    if (isSeq(n)) return n.items.map(visit)
+    if (isSeq(n)) {
+      if (n.tag && n.tag !== 'tag:yaml.org,2002:seq')
+        throw new Error('Unsupported YAML sequence tag')
+      return n.items.map(visit)
+    }
     if (!isMap(n)) throw new Error('Unsupported YAML alias or node')
+    // YAMLSet is also a YAMLMap. Treating it as one erases the collection type.
+    if (n.tag && n.tag !== 'tag:yaml.org,2002:map') throw new Error('Unsupported YAML mapping tag')
     const map: Mapping = new Map()
     for (const { key, value } of n.items) {
       if (!isScalar(key) || typeof key.value !== 'string')
@@ -62,7 +69,7 @@ function properties(text: string): Mapping {
   const map: Mapping = new Map()
   for (const n of doc.nodes) {
     if (n.type === PropertiesNodeType.PROPERTY)
-      put(map, n.key, n.value, 'line ' + n.startingLineNumber)
+      put(map, n.key, checkedScalar(n.value), 'line ' + n.startingLineNumber)
   }
   return map
 }
@@ -118,7 +125,20 @@ function toml(text: string): Mapping {
 const readers = { json, yaml, toml, properties }
 export type Format = keyof typeof readers
 
+export const formats = Object.freeze(Object.keys(readers) as Format[])
+export const extensions = Object.freeze([...formats, 'yml'])
+
+/** Resolve the extension of a base name without using platform file APIs. */
+export function formatForName(name: string): Format | undefined {
+  const dot = name.lastIndexOf('.')
+  if (dot < 1) return
+  const ext = name.slice(dot + 1).toLowerCase()
+  if (ext === 'yml') return 'yaml'
+  return formats.find((f) => f === ext)
+}
+
 export function parse(text: string, format: Format): Mapping {
+  validateUnicode(text)
   if (!Object.hasOwn(readers, format)) throw new Error('Unknown input format')
   const value = readers[format](text.replace(/^\uFEFF/, ''))
   if (!(value instanceof Map)) throw new Error('Expected a mapping at the document root')

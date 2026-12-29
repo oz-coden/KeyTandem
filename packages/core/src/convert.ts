@@ -1,9 +1,7 @@
 import { stringify } from 'yaml'
 import { parse, type Format } from './formats.js'
 import { equal, type Mapping, type Value } from './model.js'
-import { escapeProperty } from './edit/properties.js'
-import { encodeToml, encodeTomlKey } from './edit/toml.js'
-import { literal } from './edit/text.js'
+import { literal, encodeToml, encodeTomlKey, escapeProperty } from './encode.js'
 
 type Path = (string | number)[]
 function fail(path: Path, reason: string): never {

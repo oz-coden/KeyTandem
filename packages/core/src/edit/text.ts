@@ -24,7 +24,3 @@ export function endOfLine(text: string, offset: number) {
   match.lastIndex = offset
   return match.exec(text) ? match.lastIndex : text.length
 }
-
-export function literal(value: string | number | boolean | null) {
-  return Object.is(value, -0) ? '-0' : JSON.stringify(value)
-}

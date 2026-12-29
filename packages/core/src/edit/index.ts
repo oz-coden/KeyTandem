@@ -1,5 +1,5 @@
 import { parse, type Format } from '../formats.js'
-import { equal, kind, scalar, type Scalar, type Mapping } from '../model.js'
+import { equal, kind, scalar, validateUnicode, type Scalar, type Mapping } from '../model.js'
 import { json } from './json.js'
 import { yaml } from './yaml.js'
 import { toml } from './toml.js'
@@ -17,10 +17,7 @@ export function setValue(
   if (!Array.isArray(path) || !path.length || path.some((k) => typeof k !== 'string'))
     throw new Error('Expected a non-empty path of string keys')
   scalar(value)
-  // UTF-8 encoders replace lone UTF-16 surrogates. Reject them before export.
-  const invalid = /[\uD800-\uDFFF]/u
-  if (path.some((k) => invalid.test(k)) || (typeof value === 'string' && invalid.test(value)))
-    throw new Error('Invalid Unicode in edit')
+  path.forEach(validateUnicode)
   const expected = parse(source, format)
   let parent: Mapping = expected
   for (const key of path.slice(0, -1)) {

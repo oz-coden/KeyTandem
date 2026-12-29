@@ -3,6 +3,7 @@ import { readInput, fileFormat, writeNew } from './files.js'
 import { set } from './set.js'
 import {
   convert,
+  formatPath,
   align,
   check,
   levels,
@@ -85,15 +86,6 @@ function load(path: string) {
   }
 }
 
-function display(path: string[]) {
-  return path
-    .map((key, i) =>
-      /^[A-Za-z_][A-Za-z_0-9-]*$/.test(key)
-        ? (i ? '.' : '') + key
-        : '[' + JSON.stringify(key) + ']',
-    )
-    .join('')
-}
 function main(args: string[]) {
   if (
     args[0] === '--help' ||
@@ -122,7 +114,7 @@ function main(args: string[]) {
   for (const d of diagnostics) counts[d.level]++
   if (format === 'json') console.log(JSON.stringify({ counts, diagnostics }))
   else {
-    for (const d of diagnostics) console.log(d.level, d.rule, display(d.path))
+    for (const d of diagnostics) console.log(d.level, d.rule, formatPath(d.path))
     console.log(counts.error + ' error, ' + counts.warn + ' warn, ' + counts.info + ' info')
   }
   return counts.error ? 1 : 0

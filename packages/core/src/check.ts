@@ -71,37 +71,57 @@ function tokens(text: string): string | null {
   return (text.match(pattern) ?? []).sort().join('|')
 }
 
+type Reference = 'left' | 'right'
+
+// Callers that only need diagnostics can skip expensive disabled comparisons.
+function evaluate(
+  row: Row,
+  rules: Rules,
+  reference: Reference,
+  findings: Diagnostic[],
+  matches?: Rule[],
+) {
+  const a = row[reference],
+    b = row[reference === 'left' ? 'right' : 'left']
+  function report(rule: Rule) {
+    matches?.push(rule)
+    const level = rules[rule]
+    if (level !== 'off') findings.push({ path: row.path, rule, level })
+  }
+  if (a === undefined) return report('extra')
+  if (b === undefined) return report('missing')
+  if (kind(a) !== kind(b)) return report('type')
+  if ((matches || rules.changed !== 'off') && !equal(a, b)) report('changed')
+  if (typeof a !== 'string' || typeof b !== 'string') return
+  if (b === '') return report('empty')
+  if (a === b) report('identical')
+  if (!matches && rules.placeholders === 'off') return
+  const x = tokens(a),
+    y = tokens(b)
+  if (x === null || y === null) {
+    if (rules.placeholders !== 'off')
+      findings.push({ path: row.path, rule: 'unchecked', level: 'info' })
+  } else if (x !== y) report('placeholders')
+}
+
+/** Report matching conditions even when their diagnostic severity is off. */
+export function inspectRow(
+  row: Row,
+  rules: Rules = presets.translation,
+  reference: Reference = 'left',
+) {
+  const matches: Rule[] = []
+  const findings: Diagnostic[] = []
+  evaluate(row, rules, reference, findings, matches)
+  return { matches, findings }
+}
+
 export function check(
   rows: readonly Row[],
   rules: Rules = presets.translation,
-  reference: 'left' | 'right' = 'left',
+  reference: Reference = 'left',
 ): Diagnostic[] {
   const result: Diagnostic[] = []
-  for (const row of rows) {
-    const a = row[reference],
-      b = row[reference === 'left' ? 'right' : 'left']
-    function report(rule: Rule) {
-      const level = rules[rule]
-      if (level !== 'off') result.push({ path: row.path, rule, level })
-    }
-    if (a === undefined) report('extra')
-    else if (b === undefined) report('missing')
-    else if (kind(a) !== kind(b)) report('type')
-    else {
-      if (rules.changed !== 'off' && !equal(a, b)) report('changed')
-      if (typeof a !== 'string' || typeof b !== 'string') continue
-      if (b === '') {
-        report('empty')
-        continue
-      }
-      if (a === b) report('identical')
-      if (rules.placeholders === 'off') continue
-      const x = tokens(a),
-        y = tokens(b)
-      if (x === null || y === null)
-        result.push({ path: row.path, rule: 'unchecked', level: 'info' })
-      else if (x !== y) report('placeholders')
-    }
-  }
+  for (const row of rows) evaluate(row, rules, reference, result)
   return result
 }

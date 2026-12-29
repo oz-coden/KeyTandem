@@ -2,7 +2,13 @@ export type Scalar = string | boolean | number | null
 export type Value = Scalar | Mapping | Value[]
 export type Mapping = Map<string, Value>
 
+// Reject unpaired UTF-16 code units before a UTF-8 writer can replace them.
+export function validateUnicode(text: string) {
+  if (/[\uD800-\uDFFF]/u.test(text)) throw new Error('Invalid Unicode sequence')
+}
+
 export function scalar(value: unknown): Scalar {
+  if (typeof value === 'string') validateUnicode(value)
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return value
   if (
     typeof value === 'number' &&
@@ -14,11 +20,13 @@ export function scalar(value: unknown): Scalar {
 }
 
 export function put(map: Mapping, key: string, value: Value, location: string) {
+  validateUnicode(key)
   if (map.has(key)) throw new Error('Duplicate key at ' + location)
   map.set(key, value)
 }
 
 export function kind(value: Value) {
+  if (typeof value === 'string') validateUnicode(value)
   if (value === null) return 'null'
   if (value instanceof Map) return 'mapping'
   if (Array.isArray(value)) return 'array'
@@ -59,4 +67,13 @@ export function checkedScalar(value: unknown, raw?: string) {
   )
     throw new Error('Decimal precision would be lost')
   return result
+}
+
+/** Show a path without confusing a literal dot or numeric key with a nested key. */
+export function formatPath(path: readonly string[]) {
+  return path
+    .map((p, i) =>
+      /^[\p{L}_][\p{L}\p{N}_-]*$/u.test(p) ? (i ? '.' : '') + p : '[' + JSON.stringify(p) + ']',
+    )
+    .join('')
 }

@@ -1,6 +1,7 @@
 import { parseTree, type Node } from 'jsonc-parser'
 import type { Scalar } from '../model.js'
-import { splice, indentAt, eol, literal } from './text.js'
+import { splice, indentAt, eol } from './text.js'
+import { literal } from '../encode.js'
 
 function end(n: Node) {
   return n.offset + n.length

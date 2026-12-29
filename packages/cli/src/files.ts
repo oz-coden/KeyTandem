@@ -1,17 +1,10 @@
 import { writeFileSync, readFileSync } from 'node:fs'
-import { extname } from 'node:path'
-import type { Format } from '@keytandem/core'
+import { basename } from 'node:path'
+import { formatForName, type Format } from '@keytandem/core'
 
 export function fileFormat(path: string): Format {
-  const extension = extname(path).toLowerCase().slice(1)
-  if (extension === 'yml') return 'yaml'
-  if (
-    extension === 'yaml' ||
-    extension === 'json' ||
-    extension === 'toml' ||
-    extension === 'properties'
-  )
-    return extension
+  const format = formatForName(basename(path))
+  if (format) return format
   throw new Error(JSON.stringify(path) + ': unsupported file extension')
 }
 

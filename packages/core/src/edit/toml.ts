@@ -1,14 +1,9 @@
 import { parseTOML, type AST } from 'toml-eslint-parser'
 import type { Scalar } from '../model.js'
-import { literal, splice, addLine, endOfLine, indentAt } from './text.js'
+import { splice, addLine, endOfLine, indentAt } from './text.js'
 
-export function encodeToml(value: Exclude<Scalar, null>) {
-  if (Object.is(value, -0)) return '-0.0'
-  return literal(value).replaceAll('\x7f', '\\u007F')
-}
-export function encodeTomlKey(key: string) {
-  return /^[\w-]+$/.test(key) ? key : encodeToml(key)
-}
+import { encodeToml, encodeTomlKey } from '../encode.js'
+
 function startsWith(path: readonly string[], prefix: readonly (string | number)[]) {
   return prefix.every((key, i) => key === path[i])
 }

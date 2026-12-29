@@ -2,19 +2,8 @@ import { Properties, PropertiesNodeType } from 'properties-file/parser'
 import type { Scalar } from '../model.js'
 import { addLine, splice } from './text.js'
 
-export function escapeProperty(input: string, key = false) {
-  let out = ''
-  for (const c of input) {
-    if (c === '\\' || (key && ' #!:='.includes(c)) || (!out && c === ' ')) out += '\\' + c
-    else if (c === '\n') out += '\\n'
-    else if (c === '\r') out += '\\r'
-    else if (c === '\t') out += '\\t'
-    else if (c === '\f') out += '\\f'
-    else if (c < ' ') out += '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')
-    else out += c
-  }
-  return out
-}
+import { escapeProperty } from '../encode.js'
+
 export function properties(text: string, path: readonly string[], value: Scalar) {
   if (path.length !== 1 || typeof value !== 'string')
     throw new Error('Properties requires a flat key and string value')

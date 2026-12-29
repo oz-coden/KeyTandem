@@ -1,6 +1,7 @@
 import { isMap, isScalar, parseDocument } from 'yaml'
 import type { Scalar } from '../model.js'
-import { addLine, indentAt, eol, splice, literal } from './text.js'
+import { addLine, indentAt, eol, splice } from './text.js'
+import { literal } from '../encode.js'
 
 function encode(value: Scalar, style?: string) {
   if (typeof value !== 'string') return literal(value)
