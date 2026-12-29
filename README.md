@@ -52,9 +52,21 @@ node packages/cli/dist/index.js check examples/en_us.yml translated.yml
 ### 書式の扱いと制限
 
 - 同じ値を指定した場合は元のテキストをそのまま返します。変更時は対象部分に限定して書き換え、再解析したデータ全体が意図した結果と一致することを確認します。UTF-8 BOM、既存の改行、未編集部分のコメント・空白を保持します。
-- 既存のスカラーは型を維持します。配列の要素編集、マッピングの置換、キー削除、形式変換は未対応です。
+- 既存のスカラーは型を維持します。配列の要素編集、マッピングの置換、キー削除は未対応です。
 - YAML のブロック文字列を変更すると、改行をエスケープした引用文字列になります。複数行のフローマッピングへのキー追加は未対応です。
 - TOML のインラインテーブル内の編集や null の追加はできません。Properties は平坦な文字列のみを扱い、変更した継続行は 1 行にまとめます。継続行をまたぐキーの編集は未対応です。
+
+## 形式変換
+
+```sh
+node packages/cli/dist/index.js convert examples/en_us.yml en_us.toml
+```
+
+入出力の拡張子から形式を選択します。1 ファイルだけを変換し、出力先が存在する場合は停止します。異なる形式への変換はコメントとレイアウトを引き継ぎません。TOML ではテーブルが通常のキーの後に並びます。同じ形式を指定すると、検証後に元のテキストをそのまま出力します。
+
+- 出力を再解析し、キー、型、値、配列順を照合します。異なる結果が得られた場合は書き込みません。
+- TOML の null、Properties の階層や文字列以外の値は変換できません。エラーには対象のパスを表示します。
+- 数値は整数と浮動小数点数を共通の数値型として比較します。元の十進表記と Number の最短十進表記で値が違う場合は、入力時点で停止します。
 
 ## 検査の設定
 
@@ -77,14 +89,14 @@ node packages/cli/dist/index.js check examples/en_us.yml translated.yml
 ## Core
 
 ```js
-import { parse, align, check, presets, setValue } from '@keytandem/core'
+import { parse, align, check, presets, setValue, convert } from '@keytandem/core'
 
 const left = parse('{"data.mode":"Normal"}', 'json')
 const right = parse('data.mode=通常', 'properties')
 const rows = align(left, right)
 const diagnostics = check(rows, presets.translation)
 const updated = setValue('data.mode=通常', 'properties', ['data.mode'], '標準')
-// updated は文字列「data.mode=標準」
+const jsonText = convert(updated, 'properties', 'json')
 ```
 
 - キーの順序を保つためマッピングは Map で表します。親ごとに共通キーを左の出現順で並べ、そのあとに左のみ、右のみのキーを配置します。`check(rows, presets.translation, 'right')` で行順を保ったまま検査方向を逆にできます。
@@ -93,4 +105,4 @@ const updated = setValue('data.mode=通常', 'properties', ['data.mode'], '標�
 
 ## 開発状況
 
-`packages/core` はブラウザでも利用でき、ファイル操作は `packages/cli` が担当します。現在は比較・検査・スカラーの部分編集に対応しています。Web 画面と形式変換は今後の開発対象です。
+`packages/core` はブラウザでも利用でき、ファイル操作は `packages/cli` が担当します。現在は比較・検査・スカラーの部分編集・形式変換に対応しています。Web 画面は [Tools](https://github.com/oz-coden/tools.oz-coden.com) で管理します。

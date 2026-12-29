@@ -32,5 +32,31 @@ export function equal(a: Value, b: Value): boolean {
   if (Array.isArray(a) && Array.isArray(b)) {
     return a.length === b.length && a.every((v, i) => equal(v, b[i]!))
   }
-  return a === b
+  return Object.is(a, b)
+}
+
+// Normalize decimal spellings without rounding them through Number first.
+function decimal(text: string) {
+  const [mantissa, exponent = '0'] = text.replaceAll('_', '').toLowerCase().split('e')
+  const [whole, fraction = ''] = mantissa!.replace(/^[+-]/, '').split('.')
+  const digits = (whole + fraction).replace(/^0+/, '')
+  if (!digits) return '0'
+  let end = digits.length
+  while (digits[end - 1] === '0') end--
+  const significant = digits.slice(0, end)
+  return (
+    significant + 'e' + (Number(exponent) - fraction.length + digits.length - significant.length)
+  )
+}
+
+export function checkedScalar(value: unknown, raw?: string) {
+  const result = scalar(value)
+  if (
+    typeof result === 'number' &&
+    raw &&
+    !/^[+-]?0[xob]/i.test(raw) &&
+    decimal(raw) !== decimal(String(result))
+  )
+    throw new Error('Decimal precision would be lost')
+  return result
 }

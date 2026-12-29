@@ -16,7 +16,7 @@ function encode(value: Scalar, style?: string) {
 }
 
 export function yaml(text: string, path: readonly string[], value: Scalar) {
-  let node: unknown = parseDocument(text).contents
+  let node: unknown = parseDocument(text, { uniqueKeys: false }).contents
   let step = '  '
   for (const [i, key] of path.entries()) {
     if (!isMap(node) || !node.range) throw new Error('Unsupported YAML parent')

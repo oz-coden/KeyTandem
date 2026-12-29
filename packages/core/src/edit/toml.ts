@@ -2,11 +2,12 @@ import { parseTOML, type AST } from 'toml-eslint-parser'
 import type { Scalar } from '../model.js'
 import { literal, splice, addLine, endOfLine, indentAt } from './text.js'
 
-function encode(value: Exclude<Scalar, null>) {
+export function encodeToml(value: Exclude<Scalar, null>) {
+  if (Object.is(value, -0)) return '-0.0'
   return literal(value).replaceAll('\x7f', '\\u007F')
 }
-function encodeKey(key: string) {
-  return /^[\w-]+$/.test(key) ? key : encode(key)
+export function encodeTomlKey(key: string) {
+  return /^[\w-]+$/.test(key) ? key : encodeToml(key)
 }
 function startsWith(path: readonly string[], prefix: readonly (string | number)[]) {
   return prefix.every((key, i) => key === path[i])
@@ -37,7 +38,7 @@ export function toml(text: string, path: readonly string[], value: Scalar) {
       if (!startsWith(relative, keys)) continue
       const n = entry.value
       if (n.type !== 'TOMLValue') throw new Error('Cannot edit inside a TOML inline table or array')
-      let replacement = encode(value)
+      let replacement = encodeToml(value)
       if (
         n.kind === 'string' &&
         n.style === 'literal' &&
@@ -46,14 +47,23 @@ export function toml(text: string, path: readonly string[], value: Scalar) {
       ) {
         replacement = "'" + value + "'"
       }
-      if (n.kind === 'float' && typeof value === 'number' && Number.isInteger(value))
+      if (
+        n.kind === 'float' &&
+        typeof value === 'number' &&
+        Number.isInteger(value) &&
+        !Object.is(value, -0)
+      )
         replacement += '.0'
-      if (n.kind === 'integer' && typeof value === 'number' && !Number.isInteger(value))
+      if (
+        n.kind === 'integer' &&
+        typeof value === 'number' &&
+        (!Number.isInteger(value) || Object.is(value, -0))
+      )
         throw new Error('Expected a TOML integer')
       return splice(text, n.range[0], n.range[1], replacement)
     }
   }
   // Root and implicit tables use dotted keys relative to the closest explicit header.
-  const key = path.slice(depth).map(encodeKey).join('.')
-  return addLine(text, offset, indent + key + ' = ' + encode(value))
+  const key = path.slice(depth).map(encodeTomlKey).join('.')
+  return addLine(text, offset, indent + key + ' = ' + encodeToml(value))
 }

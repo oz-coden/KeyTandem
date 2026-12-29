@@ -1,6 +1,5 @@
-import { writeFileSync } from 'node:fs'
-import { setValue, type Scalar } from '@keytandem/core'
-import { fileFormat, readInput } from './files.js'
+import { checkedScalar, setValue, type Scalar } from '@keytandem/core'
+import { writeNew, fileFormat, readInput } from './files.js'
 
 function parseValue(raw: string): Scalar {
   let value: unknown
@@ -9,14 +8,7 @@ function parseValue(raw: string): Scalar {
   } catch {
     throw new Error('Invalid JSON scalar')
   }
-  if (
-    value === null ||
-    typeof value === 'boolean' ||
-    typeof value === 'number' ||
-    typeof value === 'string'
-  )
-    return value
-  throw new Error('Expected a JSON scalar')
+  return checkedScalar(value, raw.trim())
 }
 
 export function set(args: string[]) {
@@ -41,11 +33,6 @@ export function set(args: string[]) {
   const { format, text } = readInput(source)
   if (fileFormat(target) !== format) throw new Error('Input and output formats must match')
   const edited = setValue(text, format, path, value)
-  try {
-    writeFileSync(target, edited, { flag: 'wx', mode: 0o600 })
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new Error('Output already exists')
-    throw new Error('Cannot write output')
-  }
+  writeNew(target, edited)
   return 0
 }

@@ -2,7 +2,7 @@ import { Properties, PropertiesNodeType } from 'properties-file/parser'
 import type { Scalar } from '../model.js'
 import { addLine, splice } from './text.js'
 
-function escape(input: string, key = false) {
+export function escapeProperty(input: string, key = false) {
   let out = ''
   for (const c of input) {
     if (c === '\\' || (key && ' #!:='.includes(c)) || (!out && c === ' ')) out += '\\' + c
@@ -29,7 +29,7 @@ export function properties(text: string, path: readonly string[], value: Scalar)
     const prefix = n.leadingWhitespace + n.escapedKey + separator
     if (!n.rawLines[0]!.startsWith(prefix))
       throw new Error('Cannot edit a continued Properties key')
-    return splice(text, start + prefix.length, end, (separator ? '' : '=') + escape(value))
+    return splice(text, start + prefix.length, end, (separator ? '' : '=') + escapeProperty(value))
   }
-  return addLine(text, text.length, escape(key, true) + '=' + escape(value))
+  return addLine(text, text.length, escapeProperty(key, true) + '=' + escapeProperty(value))
 }

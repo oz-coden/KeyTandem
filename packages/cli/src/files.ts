@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { writeFileSync, readFileSync } from 'node:fs'
 import { extname } from 'node:path'
 import type { Format } from '@keytandem/core'
 
@@ -25,5 +25,14 @@ export function readInput(path: string) {
     return { format, text }
   } catch {
     throw new Error(JSON.stringify(path) + ': cannot read UTF-8 input')
+  }
+}
+
+export function writeNew(target: string, edited: string) {
+  try {
+    writeFileSync(target, edited, { flag: 'wx', mode: 0o600 })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new Error('Output already exists')
+    throw new Error('Cannot write output')
   }
 }

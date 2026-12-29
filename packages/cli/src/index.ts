@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-import { readInput } from './files.js'
+import { readInput, fileFormat, writeNew } from './files.js'
 import { set } from './set.js'
 import {
+  convert,
   align,
   check,
   levels,
@@ -14,6 +15,7 @@ import {
 } from '@keytandem/core'
 
 const help = `Usage: keytandem check <reference> <target> [options]
+       keytandem convert <file> <new-file>
        keytandem set <file> --key NAME [--key CHILD ...] (--text STRING | --value JSON) --output NEW_FILE
 
 set creates a new file in the same format. Each --key is one path segment.
@@ -96,13 +98,24 @@ function main(args: string[]) {
   if (
     args[0] === '--help' ||
     args[0] === '-h' ||
-    ((args[0] === 'set' || args[0] === 'check') && args[1] === '--help')
+    ((args[0] === 'convert' || args[0] === 'set' || args[0] === 'check') && args[1] === '--help')
   ) {
     console.log(help)
     return 0
   }
+  if (args[0] === 'convert') {
+    if (args.length !== 3) throw new Error('Expected input and output file names')
+    const { text, format } = readInput(args[1]!)
+    const target = fileFormat(args[2]!)
+    if (target !== format)
+      console.error(
+        'Conversion regenerates layout and drops comments. The input file is unchanged.',
+      )
+    writeNew(args[2]!, convert(text, format, target))
+    return 0
+  }
   if (args[0] === 'set') return set(args.slice(1))
-  if (args[0] !== 'check') throw new Error('Expected check or set. See keytandem --help')
+  if (args[0] !== 'check') throw new Error('Expected check, set or convert. See keytandem --help')
   const { paths, format, rules } = options(args.slice(1))
   const diagnostics = check(align(load(paths[0]!), load(paths[1]!)), rules)
   const counts = { error: 0, warn: 0, info: 0 }

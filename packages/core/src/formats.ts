@@ -2,7 +2,7 @@ import { parseTree, type Node, type ParseError } from 'jsonc-parser'
 import { isMap, isSeq, isScalar, parseDocument, LineCounter } from 'yaml'
 import { Properties, PropertiesNodeType } from 'properties-file/parser'
 import { parseTOML, ParseError as TomlError, type AST } from 'toml-eslint-parser'
-import { put, scalar, type Mapping, type Value } from './model.js'
+import { put, checkedScalar, type Mapping, type Value } from './model.js'
 
 function json(text: string): Value {
   const errors: ParseError[] = []
@@ -14,7 +14,8 @@ function json(text: string): Value {
   if (!root || errors.length) throw new Error('Invalid JSON at ' + position(errors[0]?.offset ?? 0))
   function visit(n: Node): Value {
     if (n.type === 'array') return (n.children ?? []).map(visit)
-    if (n.type !== 'object') return scalar(n.value)
+    if (n.type !== 'object')
+      return checkedScalar(n.value, text.slice(n.offset, n.offset + n.length))
     const map: Mapping = new Map()
     for (const entry of n.children ?? []) {
       const [key, value] = entry.children!
@@ -28,7 +29,7 @@ function json(text: string): Value {
 
 function yaml(text: string): Value {
   const lines = new LineCounter()
-  const doc = parseDocument(text, { lineCounter: lines, prettyErrors: false })
+  const doc = parseDocument(text, { lineCounter: lines, prettyErrors: false, uniqueKeys: false })
   function position(offset: number) {
     const { line, col } = lines.linePos(offset)
     return line + ':' + col
@@ -37,7 +38,7 @@ function yaml(text: string): Value {
   if (issue) throw new Error('YAML ' + issue.code + ' at ' + position(issue.pos[0]))
   function visit(n: unknown): Value {
     if (n == null) return null
-    if (isScalar(n)) return scalar(n.value)
+    if (isScalar(n)) return checkedScalar(n.value, n.source)
     if (isSeq(n)) return n.items.map(visit)
     if (!isMap(n)) throw new Error('Unsupported YAML alias or node')
     const map: Mapping = new Map()
@@ -94,7 +95,9 @@ function toml(text: string): Mapping {
       return map
     }
     if (value.value instanceof Date) throw new Error('TOML dates and times are unsupported')
-    return scalar(value.value)
+    const raw = text.slice(...value.range)
+    if (value.kind === 'integer' && value.value === 0 && raw === '-0') return -0
+    return checkedScalar(value.value, raw)
   }
   function insert(root: Mapping, entry: AST.TOMLKeyValue) {
     const path = entry.key.keys.map((k) => (k.type === 'TOMLBare' ? k.name : k.value))
