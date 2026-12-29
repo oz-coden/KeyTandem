@@ -12,3 +12,4 @@ export {
   type Rule,
   type Rules,
 } from './check.js'
+export { setValue } from './edit/index.js'

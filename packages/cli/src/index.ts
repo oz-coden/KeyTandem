@@ -1,13 +1,12 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs'
-import { extname } from 'node:path'
+import { readInput } from './files.js'
+import { set } from './set.js'
 import {
   align,
   check,
   levels,
   parse,
   presets,
-  type Format,
   type Level,
   type Preset,
   type Rule,
@@ -15,13 +14,17 @@ import {
 } from '@keytandem/core'
 
 const help = `Usage: keytandem check <reference> <target> [options]
+       keytandem set <file> --key NAME [--key CHILD ...] (--text STRING | --value JSON) --output NEW_FILE
+
+set creates a new file in the same format. Each --key is one path segment.
+check options:
   --preset translation|config    Default: translation
   --rule ID=LEVEL                Repeat to override rules
   --format text|json             Default: text
   --                             Treat remaining arguments as paths
 Rules: ${Object.keys(presets.translation).join(', ')}
 Levels: ${levels.join(', ')}
-Exit: 0 no errors, 1 failed checks, 2 cannot check`
+Exit: 0 no errors, 1 failed checks, 2 invalid input or operation failed`
 
 function options(args: string[]) {
   let preset: Preset = 'translation'
@@ -70,21 +73,13 @@ function options(args: string[]) {
 }
 
 function load(path: string) {
-  const extension = extname(path).toLowerCase().slice(1)
-  const format = extension === 'yml' ? 'yaml' : extension
-  const file = JSON.stringify(path)
-  if (!['yaml', 'json', 'toml', 'properties'].includes(format))
-    throw new Error(file + ': unsupported file extension')
-  let text: string
+  const { text, format } = readInput(path)
   try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path))
-  } catch {
-    throw new Error(file + ': cannot read UTF-8 input')
-  }
-  try {
-    return parse(text, format as Format)
+    return parse(text, format)
   } catch (error) {
-    throw new Error(file + ': ' + (error instanceof Error ? error.message : 'invalid input'))
+    throw new Error(
+      JSON.stringify(path) + ': ' + (error instanceof Error ? error.message : 'invalid input'),
+    )
   }
 }
 
@@ -98,11 +93,16 @@ function display(path: string[]) {
     .join('')
 }
 function main(args: string[]) {
-  if (args[0] === '--help' || args[0] === '-h' || (args[0] === 'check' && args[1] === '--help')) {
+  if (
+    args[0] === '--help' ||
+    args[0] === '-h' ||
+    ((args[0] === 'set' || args[0] === 'check') && args[1] === '--help')
+  ) {
     console.log(help)
     return 0
   }
-  if (args[0] !== 'check') throw new Error('Expected check. See keytandem --help')
+  if (args[0] === 'set') return set(args.slice(1))
+  if (args[0] !== 'check') throw new Error('Expected check or set. See keytandem --help')
   const { paths, format, rules } = options(args.slice(1))
   const diagnostics = check(align(load(paths[0]!), load(paths[1]!)), rules)
   const counts = { error: 0, warn: 0, info: 0 }

@@ -69,3 +69,59 @@ test('argument and file errors exit with 2', () => {
   }
   assert.equal(run('examples/en_us.yml', 'not-a-file.yaml').status, 2)
 })
+
+const edit = (...args) =>
+  spawnSync(process.execPath, ['packages/cli/dist/index.js', 'set', ...args], { encoding: 'utf8' })
+
+test('set creates a new UTF-8 file, retaining BOM and comments, then check passes', (t) => {
+  const original = '\uFEFFdata:\r\n  start: 開始 # note\r\n'
+  const [reference, source] = pair(t, '{"data":{"start":"Start","stop":"Stop"}}', original)
+  const output = source + '.yaml'
+  assert.equal(run(reference, source).status, 1)
+  const result = edit(
+    source,
+    '--key',
+    'data',
+    '--key',
+    'stop',
+    '--text',
+    '停止',
+    '--output',
+    output,
+  )
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stdout, '')
+  assert.equal(readFileSync(source, 'utf8'), original)
+  assert.equal(readFileSync(output, 'utf8'), original + '  stop: 停止\r\n')
+  assert.equal(run(reference, output).status, 0)
+})
+test('set never overwrites files or writes rejected edits', (t) => {
+  const [source] = pair(t, '{"k":true}', '')
+  const other = source + '.json'
+  writeFileSync(other, 'keep')
+  const set = (out, ...args) => edit(source, '--key', 'k', ...args, '--output', out)
+  for (const existing of [source, other]) assert.equal(set(existing, '--value', 'false').status, 2)
+  assert.equal(readFileSync(source, 'utf8'), '{"k":true}')
+  assert.equal(readFileSync(other, 'utf8'), 'keep')
+  const out = source + '.new.json'
+  for (const args of [
+    ['--text', 'secret'],
+    ['--value', 'secret'],
+    ['--value', '[1,2]'],
+    ['--value', 'false', '--text', 'secret'],
+  ]) {
+    const r = set(out, ...args)
+    assert.equal(r.status, 2)
+    assert.doesNotMatch(r.stderr + r.stdout, /secret/)
+    assert.throws(() => readFileSync(out), { code: 'ENOENT' })
+  }
+  assert.equal(set(out, '--value', 'false').status, 0)
+  assert.equal(readFileSync(out, 'utf8'), '{"k":false}')
+})
+test('set accepts a literal dot in a key, preserves empty strings and rejects format changes', (t) => {
+  const [source] = pair(t, '{}', '')
+  const out = source + '.json'
+  assert.equal(edit(source, '--key', 'a.b', '--text', '', '--output', out).status, 0)
+  assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), { 'a.b': '' })
+  assert.equal(edit(source, '--key', 'a', '--text', 'test', '--output', out + '.toml').status, 2)
+})

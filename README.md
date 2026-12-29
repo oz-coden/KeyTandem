@@ -1,6 +1,6 @@
 # KeyTandem
 
-翻訳や設定ファイルをキーパスで照合する TypeScript ライブラリと読み取り専用 CLI です。JSON・YAML・TOML・Java Properties を組み合わせて検査できます。ファイル内の記述順が違っていても、同じキーを対応付けます。
+翻訳や設定ファイルをキーパスで照合・部分編集する TypeScript ライブラリと CLI です。JSON・YAML・TOML・Java Properties を組み合わせて検査できます。ファイル内の記述順が違っていても、同じキーを対応付けます。
 
 ## サンプルを実行する
 
@@ -28,6 +28,34 @@ node packages/cli/dist/index.js check examples/en_us.yml examples/ja_jp.yml --ru
 node packages/cli/dist/index.js check old.toml new.yml --preset config --rule changed=error
 ```
 
+## 値の変更と不足キーの追加
+
+`set` は 1 件の変更を検証し、同じ形式の新しいファイルを作成します。サンプルに不足していた訳文を補い、再検査する例です。
+
+```sh
+node packages/cli/dist/index.js set examples/ja_jp.yml --key data --key stop --text 停止 --output translated.yml
+node packages/cli/dist/index.js check examples/en_us.yml translated.yml
+```
+
+`data.stop` の欠落が解消し、終了コードは 0 になります。`messages.welcome` の変数不足の警告と、対象だけにある `data.reload` の情報は残ります。
+
+| 指定 | 意味 |
+|---|---|
+| `--key data --key stop` | data の下の stop。必要に応じて親を作成 |
+| `--key data.stop` | ドットを含む単一のキー。Properties はこの形で指定 |
+| `--text true` | 文字列の true |
+| `--value true` | 真偽値の true。`--value` は JSON のスカラー表記を受け付ける |
+| `--output translated.yml` | 新規の出力先。入力自身や既存ファイルへの上書きは拒否 |
+
+出力先は必須です。編集不能、型違い、既存の出力先などの場合は終了コード 2 を返します。値をコマンド引数に含めるとシェル履歴に残ることがあるため、秘密情報を扱う場合は Core API を利用してください。
+
+### 書式の扱いと制限
+
+- 同じ値を指定した場合は元のテキストをそのまま返します。変更時は対象部分に限定して書き換え、再解析したデータ全体が意図した結果と一致することを確認します。UTF-8 BOM、既存の改行、未編集部分のコメント・空白を保持します。
+- 既存のスカラーは型を維持します。配列の要素編集、マッピングの置換、キー削除、形式変換は未対応です。
+- YAML のブロック文字列を変更すると、改行をエスケープした引用文字列になります。複数行のフローマッピングへのキー追加は未対応です。
+- TOML のインラインテーブル内の編集や null の追加はできません。Properties は平坦な文字列のみを扱い、変更した継続行は 1 行にまとめます。継続行をまたぐキーの編集は未対応です。
+
 ## 検査の設定
 
 | ルール | 対象 | translation（既定） | config |
@@ -49,12 +77,14 @@ node packages/cli/dist/index.js check old.toml new.yml --preset config --rule ch
 ## Core
 
 ```js
-import { parse, align, check, presets } from '@keytandem/core'
+import { parse, align, check, presets, setValue } from '@keytandem/core'
 
 const left = parse('{"data.mode":"Normal"}', 'json')
 const right = parse('data.mode=通常', 'properties')
 const rows = align(left, right)
 const diagnostics = check(rows, presets.translation)
+const updated = setValue('data.mode=通常', 'properties', ['data.mode'], '標準')
+// updated は文字列「data.mode=標準」
 ```
 
 - キーの順序を保つためマッピングは Map で表します。親ごとに共通キーを左の出現順で並べ、そのあとに左のみ、右のみのキーを配置します。`check(rows, presets.translation, 'right')` で行順を保ったまま検査方向を逆にできます。
@@ -63,4 +93,4 @@ const diagnostics = check(rows, presets.translation)
 
 ## 開発状況
 
-`packages/core` はブラウザでも利用でき、ファイル操作は `packages/cli` が担当します。現在は比較・検査までを提供します。元の書式を維持する部分編集、Web 画面、形式変換は今後の開発対象です。
+`packages/core` はブラウザでも利用でき、ファイル操作は `packages/cli` が担当します。現在は比較・検査・スカラーの部分編集に対応しています。Web 画面と形式変換は今後の開発対象です。
