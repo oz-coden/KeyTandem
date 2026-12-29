@@ -41,7 +41,7 @@ jobs:
             test "$GITHUB_SHA" = "$(git rev-parse refs/remotes/origin/main)"
           fi
           node scripts/npm-release.mjs check "$version"
-          for file in candidate/*.tgz; do
+          for file in ./candidate/*.tgz; do
             npm publish "$file" --ignore-scripts --dry-run --access public
           done
       - id: upload

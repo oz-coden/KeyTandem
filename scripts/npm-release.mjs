@@ -16,7 +16,7 @@ export function plan(tag) {
     assert.equal(pkg.license, 'MIT')
     assert(!pkg.private)
     assert.match(pkg.version, /^\d+\.\d+\.\d+$/)
-    const file = 'candidate/keytandem-' + key + '-' + pkg.version + '.tgz'
+    const file = './candidate/keytandem-' + key + '-' + pkg.version + '.tgz'
     const integrity = 'sha512-' + createHash('sha512').update(readFileSync(file)).digest('base64')
     return { ...pkg, file, integrity }
   })
