@@ -60,3 +60,39 @@ test('one evaluation retains disabled filters and matches CLI diagnostics in eit
     }
   }
 })
+
+test('deleting a YAML flow entry retains implicit null siblings and their comments', () => {
+  for (const input of ['{first, last}', '{first, last: 1,}', '{first, # keep\n last: 1}']) {
+    const output = kt.deleteKey(input, 'yaml', ['last'])
+    assert.deepEqual(kt.parse(output, 'yaml'), new Map([['first', null]]))
+    if (input.includes('# keep')) assert.match(output, /# keep/)
+  }
+  const text = '{first: x, # keep\n second: y, third: z}'
+  const output = kt.deleteKey(text, 'yaml', ['second'])
+  assert.match(output, /# keep/)
+  assert.equal(kt.parse(output, 'yaml').get('third'), 'z')
+})
+
+test('single and batch inserts close a final Properties continuation without changing values', () => {
+  for (const end of ['\\', '\\\n', '\\\r\n', '\\\\', '\\\\\\', '\\\n cont\\']) {
+    const input = '\ufeff# file\r\na=hello' + end
+    const expected = kt.parse(input, 'properties')
+    expected.set('b', 'new')
+    const single = kt.addKey(input, 'properties', ['b'], 'new')
+    const batch = kt.syncMissing(expected, input, 'properties', 'copy')
+    assert.equal(single, batch)
+    assert.ok(single.startsWith(input))
+    assert.deepEqual(kt.parse(single, 'properties'), expected)
+  }
+})
+
+test('row inspection explains mismatches by argument, count and reference direction', () => {
+  const row = { path: ['msg'], left: '%s %1$s %d {who}', right: '%2$f %1$s {who}' }
+  assert.deepEqual(kt.inspectRow(row).placeholders, { missing: ['%1$s', '%2$d'], extra: ['%2$f'] })
+  assert.deepEqual(kt.inspectRow(row, kt.presets.config, 'right').placeholders, {
+    missing: ['%2$f'],
+    extra: ['%1$s', '%2$d'],
+  })
+  assert.equal(kt.inspectRow({ ...row, right: '%2$d %s %1$s {who}' }).placeholders, undefined)
+  assert.equal(kt.inspectRow({ ...row, right: '{unknown grammar}' }).placeholders, undefined)
+})

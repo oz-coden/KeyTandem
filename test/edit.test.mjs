@@ -99,8 +99,10 @@ test('tricky strings survive both insertion and replacement across formats', () 
     }
   }
 })
-test('no file is returned if appending would accidentally extend a Properties continuation', () => {
-  assert.throws(() => setValue('key=value\\', 'properties', ['new'], 'value'), /verification/)
+test('appending does not accidentally extend a Properties continuation', () => {
+  const result = setValue('key=value\\', 'properties', ['new'], 'value')
+  assert.equal(result, 'key=value\\\n\nnew=value')
+  assert.deepEqual(Object.fromEntries(parse(result, 'properties')), { key: 'value', new: 'value' })
 })
 test('TOML keeps the indent of neighboring fields when adding and preserves literal quotes', () => {
   assert.equal(setValue("[d]\n  x = 'a'\n", 'toml', ['d', 'y'], 2), "[d]\n  x = 'a'\n  y = 2\n")

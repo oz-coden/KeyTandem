@@ -146,7 +146,7 @@ const jsonText = convert(updated, 'properties', 'json')
 - Properties の `data.mode` は単一キーです。TOML では `"data.mode"` が単一キー、`data.mode` は階層です。空のマッピングと配列はひとつの行として比較します。配列内の順序は区別します。
 - 入力は UTF-8、ルートはマッピングです。重複キー、YAML の複数文書・エイリアス・非文字列キー・集合（`!!set`）、TOML の日時・配列テーブルには対応していません。数値は JavaScript の Number で扱い、非有限値と安全な範囲を超える整数は拒否します。小数の任意精度比較には対応していません。
 - `formatForName(name)` はファイル名から形式を判定し、`formatPath(path)` はパスを表示用の文字列にします。キーの照合や編集には元の配列を使います。
-- `inspectRow(row, rules, reference)` は該当する条件を `matches`、重要度を適用した診断を `findings` に返します。検査をオフにした条件でも絞り込みができます。
+- `inspectRow(row, rules, reference)` は該当する条件を `matches`、重要度を適用した診断を `findings` に返します。検査をオフにした条件でも絞り込みができます。変数が一致しない場合は `placeholders.missing` と `placeholders.extra` に不足・余分な変数を返します。番号なしの書式引数も `%1$s` のように番号付きで表示します。
 
 - `createTranslation(reference, format, mode)` と `syncMissing(reference, source, format, mode)` は解析済みの基準マップを受け取ります。`source` は補完対象のテキストです。`mode` は `'empty'`（既定）または `'copy'` です。
 - `addKey(source, format, path, value)`、`renameKey(source, format, path, newName)`、`deleteKey(source, format, path)` は再解析と検証を終えたテキストを返します。
